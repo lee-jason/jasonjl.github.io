@@ -8,6 +8,8 @@ categories: work
 
 My hours got cut in half. I'm sure they'll be cut entirely within a month.
 
+_**Edit December 9, 2026**_: Today, I'm officially unemployed
+
 Every day I ask where can I best place myself to make myself useful, indispensible. It's pretty apparent that AI is good at writing bug-free code and my team was very good at generating a lot of code. I was one of the only members on my team with a long history of building scalable web applications and I was glad to fill in the knowledge gap by taking an advisory role for my team.
 
 I spent half my day reviewing the deluge of AI written code. I saw this as an opportunity to educate and shape the code base in a way that would be simple, understandable, maintainable. I was the go to person to consult when making a decision on large refactors or new services. I made a deliberate effort to educate junior members and Product by providing the justification on any of my decisions and suggestions. I imagined that this willingness to educate and wealth of personal insight is something that AI can never provide. At this moment, I sit at around 1000 unique and thoughtful guide-setting contributions while the next engineer sits at 300, mostly nits. The engineer after that is at 10. I can confidently say I am effectively the sole real reviewer on the team.
