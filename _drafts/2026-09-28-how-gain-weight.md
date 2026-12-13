@@ -6,4 +6,6 @@ description: "Just eat more lol"
 categories: hobbies, weightlifting
 ---
 
+Habits are inte
+
 I was a chronically skinny guy. Six feet, 130 pounds, 30inch waist. Fairly skinny guy.
