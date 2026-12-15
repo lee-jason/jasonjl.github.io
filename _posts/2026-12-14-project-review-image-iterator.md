@@ -8,11 +8,9 @@ categories: projects
 
 UncappedPotential is no stranger to using generative AI in fulfilling whatever task we needed to fulfill. It become quickly apparent to us that these models were incredibly impressive but their harnesses that they were in were much of an afterthought. We saw an opportunity to make a mark in the tooling space around these generative models and sought out to make an interface around image generation such that users can easily generate and fine tune the image they want without too much fuss around file or workspace management. I was the sole engineer on Image Iterator and babied it at my time at Uncapped.
 
-## Image generation workflows
+The goal was straightforward. Given a textbox and a blank slate, be able to generate images and have them appear on your workspace. After generation, be able to edit the image with an image editing model.
 
-The original goal was straightforward. Given a textbox and a blank slate, be able to generate images and have them appear on your workspace. After generation, be able to edit the image with an image editing model.
-
-## V1 Origin
+## V1 Origins
 
 {% include img.html page=page name="image-iterator-v1.png" %}
 
@@ -24,13 +22,13 @@ The generation backend wrapped a call to an asynchronous external image generati
 
 The front-end running on SWR would periodically poll for the latest status if the intent record is still seen as loading. Eventually the call to the provider returns and the image is saved against the intent record. The front-end finally loads the latest intent now with the image and renders it and stops polling.
 
-## More models, More Options
+## More models, More options
 
 The first ask was to get more models to choose from. Everyone had their personal favorite model and so we needed to expose them. Secondly everyone had a basic set of options they wanted to tweak per each generation.
 
 The provider made it easy to pick and choose which model we wanted to expose. For the most part they normalized fields and values too across models as well which made a single api call to the provider transferrable across models. Every now and then though, they didn't, which meant that I ultimately had to create a normalization interface layer on my side before transforming it into the request they accepted on their side. Each model we connect to was registered and defined in our system by an AIImageModel class which required translation layers between our interface to the model's underlying interface. Each implemented AIImageModel also had control on how to serialize these arguments to a POST body to pass through to the underlying provider. This allowed us to cleanly integrate a wide-range of models of varying capabilities into the Image Iterator.
 
-## Adoption, dogfooding
+## Dogfooding
 
 This worked great. The team loved it and it really empowered their workflows. I believe the thing that made it fairly successful is how simple it is. It had incredibly utility across projects and was easy to pick up and understand. This was a good sign.
 
@@ -60,7 +58,7 @@ Images were loading into the application, but were now loading full sized images
 
 Instead of precreating thumbnails for all of our image resources, we lazily create thumbnails as they're called. A cache miss on the CDN for a request on an image with a given width and height would trigger an image optimizer lambda function which would generate a lower quality image optimized for that width and height. The CDN would cache that thumbnail and serve that instead of the original image. This has the benefit of our thumbnails effectively taking up no additional storage with no additional consideration around cleanup while also being specifically optimized for our current access patterns of users working in a tight scope of media at a time. The down-side here is that thumbnail would have to periodically be re-generated as the CDN cycles its cache. For as varied as our user's assets can be, I think this is the right call to only keep active project thumbnail assets in the hot cache.
 
-## Auto titling
+## Auto Titling
 
 {% include img.html page=page name="image-iterator-titling.png" width=200 %}
 
@@ -68,7 +66,7 @@ With so many files being created, it soon became difficult to track which file w
 
 Taking inspiration from the OpenAI or the Claude app, sessions in those apps are shortly titled after submitting the first question. I ran a similar strategy where upon the first generation request, I triggered the auto_title task to generate a title summarizing the initial prompt as well as the image result of the initial generations as input. Multi-modal models are quite something.
 
-## @-mentioning and references
+## @-mentioning Entities
 
 {% include img.html page=page name="image-iterator-at-mention.png" width=400 %}
 
@@ -78,7 +76,7 @@ I had some foresight in anticipating this use case so along with auto titling, I
 
 The best thing we could offer as a universal solution was to give our users the ability to @-mention the character or location, then in the generation endpoint, translate the mentioned references and create a mapping of the reference text to the reference description, inject that into the prompt, such that the generation model can connect the dots using the entity description mapping. This worked out surprisingly well and allowed us to side-skirt per-model solutions for a universal one.
 
-## App integration
+## App Integration
 
 {% include img.html page=page name="image-iterator-button.png" width=400 %}
 
