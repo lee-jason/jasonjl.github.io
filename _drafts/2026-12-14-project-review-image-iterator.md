@@ -6,7 +6,7 @@ media: "image-iterator-hero.png"
 categories: projects
 ---
 
-Initially at UncappedPotential we identified that while these image generation models were impressively capable, it was pretty clear that there did not exist good tooling, workflow, or harness to use it in your day to day. We saw an opportunity to make a mark in the tooling space around these generative models and sought out to make an interface around image generation such that users can easily generate and fine tune the image they want without too much fuss around file or workspace management.
+UncappedPotential is no stranger to using generative AI in fulfilling whatever task we needed to fulfill. It become quickly apparent to us that these models were incredibly impressive but their harnesses that they were in were much of an afterthought. We saw an opportunity to make a mark in the tooling space around these generative models and sought out to make an interface around image generation such that users can easily generate and fine tune the image they want without too much fuss around file or workspace management. I was the sole engineer on Image Iterator and babied it at my time at Uncapped.
 
 ## Image generation workflows
 
@@ -14,19 +14,19 @@ The original goal was straightforward. Given a textbox and a blank slate, be abl
 
 ## V1 Origin
 
-V1 initially supported the concept of isolated image generation sessions around Files, a textarea and a canvas hooked up to one image generation model and one editing model.
+V1 initially supported the concept of isolated image generation sessions around Files, a textarea and an image grid hooked up to one image generation model and one editing model.
 
 Initially image lineage was tracked directly from image to image with a table literally called ImageToImage. The File kept track of which image was currently being iterated on. If the src_image on the File was null then we display the new generation view, of it was filled with an image, then we show the iterate on image view.
 
-The generate backend wrapped a api all to an asynchronous external image generation provider. The endpoint first synchronously creates a 'shell' of an Image record that signals image generation intent. This record will ultimately be filled in by the asynchronous call with the image payload at some future point. A celery worker running on gevents, an event loop runner, picks up the task to run the generation and triggers the call. The event loop strategy of our celery-ai workers means that we can run thousands of concurrent generation requests due to most of the call waiting on the provider to return with a response.
+The generation backend wrapped a call to an asynchronous external image generation provider. The endpoint first synchronously creates a 'shell' of an Image record that signals image generation intent. This record will ultimately be filled in by the asynchronous call with the image payload at some future point. A celery worker running on gevent picks up the task to run the generation and triggers the call. The event loop strategy of our celery-ai workers means that we can run thousands of concurrent generation requests due to most of the call waiting on the provider to return with a response.
 
-The front-end running on SWR would periodically poll for the latest status if the record still seen as loading. Eventually the image be saved from the provider, and would be displayed on the file where all children images of the current src_image would be rendered.
+The front-end running on SWR would periodically poll for the latest status if the intent record is still seen as loading. Eventually the call to the provider returns and the image is saved against the intent record. The front-end finally loads the latest intent now with the image and renders it and stops polling.
 
 ## More models, More Options
 
-The first ask was to get more selectable models? Everyone had their personal favorite model and so we needed to expose them. Secondly everyone had a basic set of options they wanted to tweak.
+The first ask was to get more models to choose from. Everyone had their personal favorite model and so we needed to expose them. Secondly everyone had a basic set of options they wanted to tweak per each generation.
 
-Fortunately our provider made available most of the popular generation models so I didn't have to normalize multiple clients into the application. What I did have to normalize though were the arguments being sent to each underlying model. Each model accepts very similar arguments (image references, aspect ratio) but each model's values are ever so slightly different. This was solved by defining an interface layer that our app supports, and to create a mapping of what our internal ASPECT_RATIO means, vs the model's ASPECT_RATIO. Each model we connect to was registered and defined in our system by an AIImageModel class which required translation layers between our interface to the model's underlying interface. Each implemented AIImageModel also had control on how to serialize these arguments to a POST body to pass through to the underlying provider. This allowed us to easily support and integrate a wide-range of models of varying capabilities into the Image Iterator.
+The provider made it easy to pick and choose which model we wanted to expose. For the most part they normalized fields and values too across models as well which made a single api call to the provider transferrable across models. Every now and then though, they didn't, which meant that I ultimately had to create a normalization interface layer on my side before transforming it into the request they accepted on their side. Each model we connect to was registered and defined in our system by an AIImageModel class which required translation layers between our interface to the model's underlying interface. Each implemented AIImageModel also had control on how to serialize these arguments to a POST body to pass through to the underlying provider. This allowed us to cleanly integrate a wide-range of models of varying capabilities into the Image Iterator.
 
 ## Adoption, dogfooding
 
@@ -64,7 +64,7 @@ Instead of precreating thumbnails for all of our image resources, we lazily crea
 
 With so many sessions being created, it soon became difficult to track which file was about what. It was too hard to distinguish which **Untitled File** was the one where you generated those cartoon rabbits. This is now easily solveable in the age of AI.
 
-Taking inspiration from the OpenAI or Claude desktop app, sessions in those apps are shortly titled after submitting the first question. We ran a similar strategy where upon the first generation request, we triggered the auto_title task to generate a title summarizing the initial prompt as well as the result of the initial generations as input.
+Taking inspiration from the OpenAI or Claude desktop app, sessions in those apps are shortly titled after submitting the first question. I ran a similar strategy where upon the first generation request, I triggered the auto_title task to generate a title summarizing the initial prompt as well as the result of the initial generations as input.
 
 ## @mentioning and references
 
@@ -104,7 +104,7 @@ Image Iterator become pretty stable at this point. We continued to use it in hou
 
 One ask was to be able to generate and edit videos in Image Iterator. Video generation is effectively the generation ~30 images a second so to some extent, it is now supercharged in its generations.
 
-Getting the video models in was easy, but getting the video playback to look smooth in the thumbnail was pretty interesting. I learned that videos are encoded in keyframes every few frames, meaning, its pretty atypical for a video to be encoded with a keyframe for every frame. When scrubbing through a video, the video preview shows the closest rendered keyframe, then has to take a little bit of time to calculate the frame to render on that spot you landed on. This amount of computation time needed to show the frame the scrubber landed on is roughly linear with how far away the previous keyframe is. When the amount of keyframes are spaced out too far, then the scrubbing experience is laggy as most frames need to be computed.
+Getting the video models in was easy, but getting the video playback to look smooth in the thumbnail was pretty interesting. I learned that videos are typically not stored with every frame on the file. They are compressed so only every few frames are saved as keyframes. The other frames in between are created on the fly as the video plays or is scrubbed through. When scrubbing through a video, the video preview shows the closest rendered keyframe, then has to take a little bit of time to calculate the frame to render the actual frame on that spot you landed on. This amount of computation time needed to show the frame the scrubber landed on is roughly linear with how far away the previous keyframe is. Videos with less keyframes consume are smaller in size at rest but produce a laggy scrubbing experience. Videos with more keyframes means there's less computation needed to render a frame and scrubbing through a video becomes smoother.
 
 Encoding a keyframe for every frame is the solution here which enables buttery smooth video scrubbing, but its not without tradeoffs. A keyframe for every frame increases the video size, so now we also want to lower the resolution of the video as well to 480p since its only going to be rendered as a thumbnail. Then we want to save this as a 'video_thumbnail' field on the video and render that video field if available for a super smooth and fairly space optimized experience.
 
